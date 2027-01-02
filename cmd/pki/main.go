@@ -118,7 +118,7 @@ func days(n int) time.Duration { return time.Duration(n) * 24 * time.Hour }
 
 // writeNew writes a file that must not exist yet, so nothing is overwritten by
 // mistake.
-func writeNew(path string, data []byte, perm fs.FileMode) error {
+func writeNew(path string, data []byte, perm iofs.FileMode) error {
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, perm)
 	if err != nil {
 		return fmt.Errorf("cannot create %s: %w", path, err)
@@ -132,7 +132,7 @@ func writeNew(path string, data []byte, perm fs.FileMode) error {
 
 // replace writes a file through a temporary file, so a failure never leaves a
 // half-written file behind.
-func replace(path string, data []byte, perm fs.FileMode) error {
+func replace(path string, data []byte, perm iofs.FileMode) error {
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, perm); err != nil {
 		return fmt.Errorf("cannot write %s: %w", tmp, err)
@@ -176,7 +176,7 @@ func loadDir(dir string) (*pki.CA, *pki.Ledger, error) {
 		if ledger, err = pki.ReadLedger(strings.NewReader(string(raw))); err != nil {
 			return nil, nil, err
 		}
-	case !errors.Is(err, fs.ErrNotExist):
+	case !errors.Is(err, iofs.ErrNotExist):
 		return nil, nil, fmt.Errorf("cannot read the ledger: %w", err)
 	}
 	return ca, ledger, nil
@@ -454,7 +454,7 @@ func crl(args []string, out, errOut io.Writer, now time.Time) error {
 		if number, err = strconv.ParseInt(strings.TrimSpace(string(raw)), 10, 64); err != nil || number < 0 {
 			return fmt.Errorf("%s does not hold a number", numberFile)
 		}
-	} else if !errors.Is(err, fs2NotExist) {
+	} else if !errors.Is(err, iofs.ErrNotExist) {
 		return fmt.Errorf("cannot read %s: %w", numberFile, err)
 	}
 	number++
@@ -478,8 +478,6 @@ func crl(args []string, out, errOut io.Writer, now time.Time) error {
 		number, len(revoked), target, now.Add(days(*validity)).Format("2006-01-02 15:04"))
 	return nil
 }
-
-var fs2NotExist = fs.ErrNotExist
 
 func verify(args []string, out, errOut io.Writer, now time.Time) error {
 	flags := newFlags("verify", errOut)
