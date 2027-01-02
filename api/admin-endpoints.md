@@ -100,3 +100,7 @@ A station admin can send a command to the device a station has now. The command 
 ## Audit log (platform admin)
 
 `GET /v1/admin/audit` lists the audit events, newest first. See `docs/audit.md` for the fields and filters.
+
+## Station location and weather forecast
+
+`GET`, `PUT` and `DELETE /v1/stations/{stationId}/location` keep where a station is, and `GET /v1/stations/{stationId}/forecast` gives its weather forecast. See `docs/forecast.md`.
