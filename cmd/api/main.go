@@ -28,6 +28,7 @@ import (
 
 	"github.com/zikriyonium/TGS/internal/access"
 	accesspg "github.com/zikriyonium/TGS/internal/access/pgstore"
+	"github.com/zikriyonium/TGS/internal/advisory"
 	alertspg "github.com/zikriyonium/TGS/internal/alerts/pgstore"
 	"github.com/zikriyonium/TGS/internal/api"
 	apipg "github.com/zikriyonium/TGS/internal/api/pgstore"
@@ -223,6 +224,22 @@ func run() error {
 	mux.Handle("GET /v1/stations/{stationId}/location", forecastHandler)
 	mux.Handle("PUT /v1/stations/{stationId}/location", forecastHandler)
 	mux.Handle("DELETE /v1/stations/{stationId}/location", forecastHandler)
+
+	// forecastService may be nil: a nil pointer in an interface is not a nil
+	// interface, so only a real service is passed on.
+	var forecastSource advisory.ForecastSource
+	if forecastService != nil {
+		forecastSource = forecastService
+	}
+	advisoryService, err := advisory.NewService(advisory.Config{Samples: store, Forecast: forecastSource, Logger: logger})
+	if err != nil {
+		return err
+	}
+	advisoryAPI, err := api.NewAdvisoryAPI(advisoryService, store, logger)
+	if err != nil {
+		return err
+	}
+	mux.Handle("GET /v1/stations/{stationId}/advisories", authenticated(advisoryAPI.Routes()))
 
 	auditStore, err := auditpg.New(pool)
 	if err != nil {
