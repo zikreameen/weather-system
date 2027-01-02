@@ -36,8 +36,10 @@ import (
 	commandspg "github.com/zikriyonium/TGS/internal/commands/pgstore"
 	devicespg "github.com/zikriyonium/TGS/internal/devices/pgstore"
 	"github.com/zikriyonium/TGS/internal/fleet"
+	"github.com/zikriyonium/TGS/internal/forecast"
 	"github.com/zikriyonium/TGS/internal/identity"
 	"github.com/zikriyonium/TGS/internal/identity/keycloakadmin"
+	locationspg "github.com/zikriyonium/TGS/internal/locations/pgstore"
 	"github.com/zikriyonium/TGS/internal/platform/apperr"
 	"github.com/zikriyonium/TGS/internal/platform/buildinfo"
 	"github.com/zikriyonium/TGS/internal/platform/config"
@@ -192,7 +194,35 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	fleetHandler := authenticated(fleetAPI.Routes())
+		fleetHandler := authenticated(fleetAPI.Routes())
+
+	locationStore, err := locationspg.New(pool)
+	if err != nil {
+		return err
+	}
+	var forecastService *forecast.Service
+	if name := os.Getenv("TGS_FORECAST_PROVIDER"); name != "" {
+		provider, err := newForecastProvider(name, logger)
+		if err != nil {
+			return err
+		}
+		forecastService, err = forecast.NewService(locationStore, provider)
+		if err != nil {
+			return err
+		}
+		logger.Info("weather forecast is on", "provider", provider.Name())
+	}
+	forecastAPI, err := api.NewForecastAPI(api.ForecastDeps{
+		Reader: store, Locations: locationStore, Forecast: forecastService, Logger: logger,
+	})
+	if err != nil {
+		return err
+	}
+	forecastHandler := authenticated(forecastAPI.Routes())
+	mux.Handle("GET /v1/stations/{stationId}/forecast", forecastHandler)
+	mux.Handle("GET /v1/stations/{stationId}/location", forecastHandler)
+	mux.Handle("PUT /v1/stations/{stationId}/location", forecastHandler)
+	mux.Handle("DELETE /v1/stations/{stationId}/location", forecastHandler)
 
 	auditStore, err := auditpg.New(pool)
 	if err != nil {
