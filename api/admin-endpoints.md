@@ -104,3 +104,7 @@ A station admin can send a command to the device a station has now. The command 
 ## Station location and weather forecast
 
 `GET`, `PUT` and `DELETE /v1/stations/{stationId}/location` keep where a station is, and `GET /v1/stations/{stationId}/forecast` gives its weather forecast. See `docs/forecast.md`.
+
+## Advice for a station
+
+`GET /v1/stations/{stationId}/advisories` gives advice for farmers made from the forecast and the newest readings. See `docs/advisory.md`.
